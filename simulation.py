@@ -104,15 +104,6 @@ def load_csv_and_create_team_dict(csv_file_path=None):
         for team, value in team_dict.items():
             print(f"{team}: {value}")
         
-        # Save the dictionary to a JSON file
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        json_filename = f'team_squad_dict_{timestamp}.json'
-        
-        with open(json_filename, 'w', encoding='utf-8') as f:
-            json.dump(team_dict, f, indent=2, ensure_ascii=False)
-        
-        print(f"\nDictionary saved to: {json_filename}")
-        
         return team_dict, df
         
     except FileNotFoundError:
@@ -234,18 +225,6 @@ def load_csv_and_create_team_dict_advanced(csv_file_path=None):
             else:
                 print(f"{team}: {value}")
         
-        # Save to JSON
-        output_file = f'premier_league_squad_dict_{datetime.now().strftime("%Y%m%d_%H%M%S")}.json'
-        with open(output_file, 'w', encoding='utf-8') as f:
-            json.dump(team_dict, f, indent=2, ensure_ascii=False)
-        
-        print(f"\nDictionary saved to: {output_file}")
-        
-        # Also save as CSV for easy viewing
-        dict_df = pd.DataFrame(list(team_dict.items()), columns=['Team', 'Squad Value (€m)'])
-        dict_df.to_csv(output_file.replace('.json', '.csv'), index=False)
-        print(f"Also saved as CSV: {output_file.replace('.json', '.csv')}")
-        
         return team_dict, df
         
     except Exception as e:
@@ -293,11 +272,11 @@ def simple_load_and_dict(csv_file_path, team_col='Team', value_col='Squad Value'
         print(f"Error: {e}")
         return None
 
-
+##############################################################################
+# Modifying the scaling on alpha chaneges the variance in the prem by a lot!!!
+# alpha calculation
 def alpha(x, tot):
-    return 100*(x/tot)
-
-
+    return 15*(x/tot)
 
 
 # Player A's payoff functions
@@ -345,7 +324,7 @@ def p(x):
 
 # Simulate a single game
 def simulate_game(gamma):
-    if gamma > 0:
+    if gamma > -1.55:
         return g_a_aa(gamma)
     else:
         q_val = q(gamma)
@@ -432,47 +411,36 @@ def simulate_league_season(teams_dict):
     return sorted_results
 
 
-# Main execution
-if __name__ == "__main__":
-    print("=== Premier League Squad Value Dictionary Creator ===")
-    print("This script loads a CSV file and creates a team->value dictionary")
-    print("-" * 60)
+print("=== Premier League Squad Value Dictionary Creator ===")
+print("This script loads a CSV file and creates a team->value dictionary")
+print("-" * 60)
     
-    # Ask user if they want to specify a file or use the most recent
-    use_specific = input("Do you want to specify a CSV file? (y/n): ").lower().strip()
+# Ask user if they want to specify a file or use the most recent
+team_dict, df = load_csv_and_create_team_dict_advanced()
     
-    if use_specific == 'y':
-        file_path = input("Enter the path to your CSV file: ").strip()
-        # Use the advanced version
-        team_dict, df = load_csv_and_create_team_dict_advanced(file_path)
-    else:
-        # Use the most recent file
-        team_dict, df = load_csv_and_create_team_dict_advanced()
-    
-    if team_dict:
-        print("\n✓ Successfully created team dictionary!")
-        print(f"✓ Total teams: {len(team_dict)}")
-        
-        # Example of how to use the dictionary
-        print("\n=== EXAMPLE USAGE ===")
-        print("You can now access squad values by team name:")
-        
-        # Get a sample team
-        if team_dict:
-            sample_team = list(team_dict.keys())[0]
-            print(f"\nteam_dict['{sample_team}'] = {team_dict[sample_team]}")
-            
-            # Find team with highest value
-            try:
-                # Convert values to float for comparison
-                numeric_dict = {k: (float(v) if isinstance(v, (int, float, str)) and 
-                                   str(v).replace('.', '').replace(',', '').isdigit() else 0) 
-                               for k, v in team_dict.items()}
-                highest_team = max(numeric_dict, key=numeric_dict.get)
-                print(f"\nTeam with highest squad value: {highest_team} ({team_dict[highest_team]})")
-            except:
-                pass
-        # Simulate a league season
-        print("\n=== SIMULATING LEAGUE SEASON ===")
-    simulate_league_season(team_dict)
+if team_dict:
+    print("\n✓ Successfully created team dictionary!")
+    print(f"✓ Total teams: {len(team_dict)}")
 
+    # Example of how to use the dictionary
+    print("\n=== EXAMPLE USAGE ===")
+    print("You can now access squad values by team name:")
+
+    # Get a sample team
+    if team_dict:
+        sample_team = list(team_dict.keys())[0]
+        print(f"\nteam_dict['{sample_team}'] = {team_dict[sample_team]}")
+            
+        # Find team with highest value
+        try:
+            # Convert values to float for comparison
+            numeric_dict = {k: (float(v) if isinstance(v, (int, float, str)) and 
+                                str(v).replace('.', '').replace(',', '').isdigit() else 0) 
+                            for k, v in team_dict.items()}
+            highest_team = max(numeric_dict, key=numeric_dict.get)
+            print(f"\nTeam with highest squad value: {highest_team} ({team_dict[highest_team]})")
+        except:
+            pass
+# Simulate a league season
+print("\n=== SIMULATING LEAGUE SEASON ===")
+simulate_league_season(team_dict)
